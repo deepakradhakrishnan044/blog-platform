@@ -1,3 +1,4 @@
+import { siteConfig } from "@/lib/site";
 import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
@@ -16,14 +17,9 @@ const serif = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: {
-    default: "Blog Platform",
-    template: "%s | Blog Platform",
-  },
-  description: "A modern editorial blog platform.",
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-  ),
+  title: { default: siteConfig.name, template: `%s | ${siteConfig.name}` },
+  description: siteConfig.description,
+  metadataBase: new URL(siteConfig.url),
 };
 
 export default function RootLayout({
