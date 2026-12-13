@@ -1,9 +1,18 @@
-import Link from "next/link";
-import { LogOut } from "lucide-react";
-import { signOutAction } from "@/actions/auth";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+  DashboardShell,
+  type NavItem,
+} from "@/components/dashboard/dashboard-shell";
+import { can, type Permission } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
+
+const NAV: (NavItem & { permission: Permission })[] = [
+  { href: "/dashboard", label: "Overview", icon: "overview", permission: "dashboard:access" },
+  { href: "/dashboard/posts", label: "Articles", icon: "posts", permission: "dashboard:access" },
+  { href: "/dashboard/categories", label: "Categories", icon: "categories", permission: "taxonomy:manage" },
+  { href: "/dashboard/tags", label: "Tags", icon: "tags", permission: "taxonomy:manage" },
+  { href: "/dashboard/media", label: "Media", icon: "media", permission: "media:upload" },
+  { href: "/dashboard/users", label: "Users", icon: "users", permission: "user:manage" },
+];
 
 export default async function DashboardLayout({
   children,
@@ -13,28 +22,17 @@ export default async function DashboardLayout({
   // Validates the session against the database (the proxy only checks the cookie)
   const user = await requireUser();
 
+  // Only show the links this role is allowed to use
+  const items: NavItem[] = NAV.filter((item) => can(user, item.permission)).map(
+    ({ href, label, icon }) => ({ href, label, icon }),
+  );
+
   return (
-    <div className="min-h-screen bg-muted/30">
-      <header className="border-b bg-background">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
-          <Link href="/dashboard" className="font-serif text-lg font-semibold">
-            Dashboard
-          </Link>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-muted-foreground sm:inline">
-              {user.name ?? user.email}
-            </span>
-            <Badge variant="secondary">{user.role}</Badge>
-            <form action={signOutAction}>
-              <Button type="submit" variant="outline" size="sm">
-                <LogOut className="mr-2 size-4" />
-                Sign out
-              </Button>
-            </form>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-6 py-10">{children}</main>
-    </div>
+    <DashboardShell
+      items={items}
+      user={{ name: user.name ?? null, email: user.email ?? null, role: user.role }}
+    >
+      {children}
+    </DashboardShell>
   );
 }
