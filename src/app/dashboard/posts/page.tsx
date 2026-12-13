@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { format } from "date-fns";
 import { ChevronLeft, ChevronRight, ExternalLink, Plus, Star } from "lucide-react";
 import { PostFilters } from "@/components/dashboard/post-filters";
+import { PostRowActions } from "@/components/dashboard/post-row-actions";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -19,8 +20,8 @@ import {
   getDashboardPosts,
   parsePostStatus,
 } from "@/data/dashboard-posts";
-import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
+import { getRowPermissions } from "@/lib/post-workflow";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Articles" };
@@ -110,19 +111,19 @@ export default async function PostsPage({ searchParams }: Props) {
                 <TableHead className="hidden text-right lg:table-cell">
                   Views
                 </TableHead>
+                <TableHead className="w-12">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {result.posts.map((post) => {
-                const editable = can(user, "post:update", {
-                  ownerId: post.authorId,
-                  status: post.status,
-                });
+                const permissions = getRowPermissions(user, post);
                 return (
                   <TableRow key={post.id}>
                     <TableCell className="max-w-xs">
                       <div className="flex items-center gap-2">
-                        {editable ? (
+                        {permissions.canEdit ? (
                           <Link
                             href={`/dashboard/posts/${post.id}/edit`}
                             className="truncate font-medium hover:underline"
@@ -168,6 +169,19 @@ export default async function PostsPage({ searchParams }: Props) {
                     </TableCell>
                     <TableCell className="hidden text-right lg:table-cell">
                       {post.viewCount.toLocaleString("en-US")}
+                    </TableCell>
+                    <TableCell>
+                      <PostRowActions
+                        post={{
+                          id: post.id,
+                          title: post.title,
+                          featured: post.featured,
+                        }}
+                        actions={permissions.actions}
+                        canEdit={permissions.canEdit}
+                        canDelete={permissions.canDelete}
+                        canFeature={permissions.canFeature}
+                      />
                     </TableCell>
                   </TableRow>
                 );
