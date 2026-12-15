@@ -127,10 +127,19 @@ export function PostForm({
 
   function onSubmit(values: PostFormValues) {
     startTransition(async () => {
+      // Belt and braces: make sure only plain JSON crosses to the server
+      const payload: PostFormValues = {
+        ...values,
+        content: JSON.parse(JSON.stringify(values.content)) as Record<
+          string,
+          unknown
+        >,
+      };
+
       const result =
         mode === "create" || !postId
-          ? await createPost(values)
-          : await updatePost(postId, values);
+          ? await createPost(payload)
+          : await updatePost(postId, payload);
 
       if (!result.ok) {
         toast.error(result.error);

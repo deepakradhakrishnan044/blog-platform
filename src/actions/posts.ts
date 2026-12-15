@@ -91,7 +91,8 @@ export async function createPost(input: unknown): Promise<SavePostResult> {
     });
     revalidatePath("/", "layout");
     return { ok: true, id: post.id, slug: post.slug };
-  } catch {
+  } catch (error) {
+    console.error("Saving article failed:", error);
     return { ok: false, error: "Something went wrong while saving. Please try again." };
   }
 }
@@ -152,7 +153,8 @@ export async function updatePost(
     });
     revalidatePath("/", "layout");
     return { ok: true, id: post.id, slug: post.slug };
-  } catch {
+  } catch (error) {
+    console.error("Saving article failed:", error);
     return { ok: false, error: "Something went wrong while saving. Please try again." };
   }
 }

@@ -104,7 +104,10 @@ export function RichTextEditor({
           "prose prose-neutral dark:prose-invert max-w-none min-h-[420px] px-5 py-4 focus:outline-none prose-headings:font-serif prose-img:rounded-xl",
       },
     },
-    onUpdate: ({ editor: current }) => onChange(current.getJSON()),
+       // ProseMirror's JSON contains prototype-less objects that Server Actions
+    // can't receive, so convert it to plain JSON first.
+    onUpdate: ({ editor: current }) =>
+      onChange(JSON.parse(JSON.stringify(current.getJSON())) as JSONContent),
   });
 
   useEffect(() => {

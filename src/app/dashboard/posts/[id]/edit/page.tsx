@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ExternalLink, Eye } from "lucide-react";
 import { PostForm } from "@/components/dashboard/post-form";
+import { PostWorkflowButtons } from "@/components/dashboard/post-workflow-buttons";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { buttonVariants } from "@/components/ui/button";
 import { getEditorOptions, getPostForEdit } from "@/data/post-editor";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
+import { getRowPermissions } from "@/lib/post-workflow";
 import type { PostFormValues } from "@/lib/validations/post";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Edit article" };
 
@@ -16,12 +23,10 @@ export default async function EditPostPage({ params }: Props) {
 
   const post = await getPostForEdit(id);
   if (!post) notFound();
+
+  const permissions = getRowPermissions(user, post);
   // Hide articles the user may not edit, instead of revealing they exist
-  if (
-    !can(user, "post:update", { ownerId: post.authorId, status: post.status })
-  ) {
-    notFound();
-  }
+  if (!permissions.canEdit) notFound();
 
   const { categories, tags } = await getEditorOptions();
 
@@ -43,15 +48,56 @@ export default async function EditPostPage({ params }: Props) {
   };
 
   return (
-    <PostForm
-      mode="edit"
-      postId={post.id}
-      status={post.status}
-      publicSlug={post.slug}
-      defaultValues={defaultValues}
-      categories={categories}
-      tags={tags}
-      canFeature={can(user, "post:publish")}
-    />
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background px-5 py-3">
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">Status</span>
+            <StatusBadge status={post.status} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/dashboard/posts/${post.id}/preview`}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+            >
+              <Eye className="mr-2 size-4" />
+              Preview
+            </Link>
+            {post.status === "PUBLISHED" && (
+              <Link
+                href={`/blog/${post.slug}`}
+                target="_blank"
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+              >
+                <ExternalLink className="mr-2 size-4" />
+                View on site
+              </Link>
+            )}
+            <PostWorkflowButtons
+              postId={post.id}
+              actions={permissions.actions}
+              scheduledAtIso={
+                post.status === "SCHEDULED" && post.scheduledAt
+                  ? post.scheduledAt.toISOString()
+                  : undefined
+              }
+            />
+          </div>
+        </div>
+        <p className="px-1 text-xs text-muted-foreground">
+          Save your changes before changing the status. Status changes don&apos;t
+          save the editor.
+        </p>
+      </div>
+
+      <PostForm
+        mode="edit"
+        postId={post.id}
+        defaultValues={defaultValues}
+        categories={categories}
+        tags={tags}
+        canFeature={can(user, "post:publish")}
+      />
+    </div>
   );
 }
